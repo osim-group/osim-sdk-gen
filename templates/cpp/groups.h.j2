@@ -1,0 +1,52 @@
+#ifndef OSIM_GROUPS_METADATA_H
+#define OSIM_GROUPS_METADATA_H
+
+#include <string>
+#include <map>
+#include <memory>
+
+namespace osim {
+namespace metadata {
+
+/**
+ * @brief Group information structure
+ */
+struct GroupInfo {
+    std::string name;
+    std::string label;
+    std::string description;
+    
+    GroupInfo() = default;
+    GroupInfo(const std::string& n, const std::string& l, const std::string& d)
+        : name(n), label(l), description(d) {}
+};
+
+/**
+ * @brief OSIM Groups Metadata
+ * 
+ * Contains metadata for all OSIM groups
+ */
+class GroupsMetadata {
+public:
+    GroupsMetadata();
+    ~GroupsMetadata() = default;
+    
+    /**
+     * @brief Get all group information
+     */
+    std::map<std::string, GroupInfo> getAllGroups() const;
+    
+    /**
+     * @brief Get group information by name
+     */
+    bool getGroup(const std::string& name, GroupInfo& info) const;
+    
+private:
+    std::map<std::string, GroupInfo> groups_;
+};
+
+} // namespace metadata
+} // namespace osim
+
+#endif // OSIM_GROUPS_METADATA_H
+

@@ -1,0 +1,43 @@
+"""
+OSIM Groups Metadata
+
+包含所有组（Group）的元数据定义
+
+@generated 自动生成,请勿手动修改
+"""
+
+from dataclasses import dataclass
+from typing import Dict
+
+
+@dataclass
+class GroupInfo:
+    """组信息"""
+    name: str  #: 组名称
+    label: str  #: 组标签
+    description: str  #: 组描述
+
+
+class GroupsMetadata:
+    """OSIM Groups Metadata"""
+    
+    GROUPS: Dict[str, GroupInfo] = {
+        {% for group in groups %}
+        "{{ group.name }}": GroupInfo(
+            name="{{ group.name }}",
+            label="{{ group.label|replace('"', '\\"') }}",
+            description="{{ group.description|replace('"', '\\"') }}"
+        ){% if not loop.last %},{% endif %}
+        {% endfor %}
+    }
+    
+    @classmethod
+    def get_all_groups(cls) -> Dict[str, GroupInfo]:
+        """获取所有组信息"""
+        return cls.GROUPS.copy()
+    
+    @classmethod
+    def get_group(cls, name: str) -> GroupInfo:
+        """根据名称获取组信息"""
+        return cls.GROUPS.get(name)
+

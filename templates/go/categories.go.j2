@@ -1,0 +1,39 @@
+// Package {{ package }} provides metadata for {{ group_label }} categories
+package {{ package }}
+
+// {{ group_class_name }}CategoriesMetadata contains metadata for all categories in {{ group_name }} group
+type {{ group_class_name }}CategoriesMetadata struct {
+	Categories map[string]CategoryInfo `json:"categories"`
+}
+
+// New{{ group_class_name }}CategoriesMetadata creates a new {{ group_class_name }}CategoriesMetadata instance
+func New{{ group_class_name }}CategoriesMetadata() *{{ group_class_name }}CategoriesMetadata {
+	return &{{ group_class_name }}CategoriesMetadata{
+		Categories: map[string]CategoryInfo{
+			{% for category in categories %}
+			"{{ category.name }}": {
+				Name:        "{{ category.name }}",
+				Label:       "{{ category.label|replace('"', '\\"') }}",
+				Description: "{{ category.description|replace('"', '\\"') }}",
+				Group:       "{{ category.group }}",
+			}{% if not loop.last %},{% endif %}
+			{% endfor %}
+		},
+	}
+}
+
+// GetAllCategories returns all category information
+func (m *{{ group_class_name }}CategoriesMetadata) GetAllCategories() map[string]CategoryInfo {
+	result := make(map[string]CategoryInfo)
+	for k, v := range m.Categories {
+		result[k] = v
+	}
+	return result
+}
+
+// GetCategory returns category information by name
+func (m *{{ group_class_name }}CategoriesMetadata) GetCategory(name string) (CategoryInfo, bool) {
+	info, ok := m.Categories[name]
+	return info, ok
+}
+

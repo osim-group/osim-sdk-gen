@@ -1,0 +1,156 @@
+package {{ package }};
+
+import java.io.Serializable;
+import java.util.Objects;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+/**
+ * {{ schema.label }}
+ * 
+ * {{ schema.description }}
+ * 
+ * @group {{ schema.group }}
+ * @category {{ schema.category }}
+ * @generated 自动生成,请勿手动修改
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class {{ schema.class_name }} implements Serializable {
+    
+    private static final long serialVersionUID = 1L;
+    
+    {% for field in schema.fields %}
+    /**
+     * {{ field.label }}
+     * 
+     * {{ field.description }}
+     * 
+     * @requirement {{ field.requirement.value }}
+     */
+    {% if field.is_enum %}
+    @JsonProperty("{{ field.name }}")
+    private {{ field.name|capitalize }}Enum {{ field.name }};
+    {% else %}
+    @JsonProperty("{{ field.name }}")
+    private {{ field.valid_type|map_type }} {{ field.name }};
+    {% endif %}
+    
+    {% endfor %}
+    
+    // 枚举类型定义
+    {% for field in schema.fields %}
+    {% if field.is_enum %}
+    /**
+     * {{ field.label }} 枚举
+     */
+    public enum {{ field.name|capitalize }}Enum {
+        {% for enum_key, enum_value in field.enum_values.items() %}
+        /**
+         * {{ enum_value.label }}: {{ enum_value.description }}
+         */
+        {% set enum_name = enum_key.replace('-', '_').replace('.', '_').replace('/', '_').upper() %}
+        {% if enum_name|starts_with_digit %}
+        VALUE_{{ enum_name }}("{{ enum_key }}"){% if not loop.last %},{% else %};{% endif %}
+        {% else %}
+        {{ enum_name }}("{{ enum_key }}"){% if not loop.last %},{% else %};{% endif %}
+        {% endif %}
+        {% endfor %}
+        
+        private final String value;
+        
+        {{ field.name|capitalize }}Enum(String value) {
+            this.value = value;
+        }
+        
+        public String getValue() {
+            return value;
+        }
+        
+        public static {{ field.name|capitalize }}Enum fromValue(String value) {
+            for ({{ field.name|capitalize }}Enum e : values()) {
+                if (e.value.equals(value)) {
+                    return e;
+                }
+            }
+            throw new IllegalArgumentException("Unknown enum value: " + value);
+        }
+    }
+    {% endif %}
+    {% endfor %}
+    
+    // Constructors
+    public {{ schema.class_name }}() {
+    }
+    
+    // Getters and Setters
+    {% for field in schema.fields %}
+    {% if field.is_enum %}
+    public {{ field.name|capitalize }}Enum get{{ field.name|capitalize }}() {
+        return {{ field.name }};
+    }
+    
+    public void set{{ field.name|capitalize }}({{ field.name|capitalize }}Enum {{ field.name }}) {
+        this.{{ field.name }} = {{ field.name }};
+    }
+    {% else %}
+    public {{ field.valid_type|map_type }} get{{ field.name|capitalize }}() {
+        return {{ field.name }};
+    }
+    
+    public void set{{ field.name|capitalize }}({{ field.valid_type|map_type }} {{ field.name }}) {
+        this.{{ field.name }} = {{ field.name }};
+    }
+    {% endif %}
+    
+    {% endfor %}
+    
+    // Builder pattern
+    public static Builder builder() {
+        return new Builder();
+    }
+    
+    public static class Builder {
+        private {{ schema.class_name }} instance = new {{ schema.class_name }}();
+        
+        {% for field in schema.fields %}
+        {% if field.is_enum %}
+        public Builder {{ field.name }}({{ field.name|capitalize }}Enum {{ field.name }}) {
+            instance.{{ field.name }} = {{ field.name }};
+            return this;
+        }
+        {% else %}
+        public Builder {{ field.name }}({{ field.valid_type|map_type }} {{ field.name }}) {
+            instance.{{ field.name }} = {{ field.name }};
+            return this;
+        }
+        {% endif %}
+        {% endfor %}
+        
+        public {{ schema.class_name }} build() {
+            return instance;
+        }
+    }
+    
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        {{ schema.class_name }} that = ({{ schema.class_name }}) o;
+        return {% for field in schema.fields %}Objects.equals({{ field.name }}, that.{{ field.name }}){% if not loop.last %} &&
+               {% else %};{% endif %}{% endfor %}
+    }
+    
+    @Override
+    public int hashCode() {
+        return Objects.hash({% for field in schema.fields %}{{ field.name }}{% if not loop.last %}, {% endif %}{% endfor %});
+    }
+    
+    @Override
+    public String toString() {
+        return "{{ schema.class_name }}{" +
+                {% for field in schema.fields %}
+                "{{ field.name }}=" + {{ field.name }} +
+                {% if not loop.last %}", " +{% else %}'}'{% endif %}
+                {% endfor %};
+    }
+}

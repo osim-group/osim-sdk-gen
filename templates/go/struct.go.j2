@@ -1,0 +1,142 @@
+// Package {{ package }} provides data structures for {{ schema.label }}
+package {{ package }}
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+// {{ schema.class_name }} represents {{ schema.label }}
+//
+// {{ schema.description }}
+//
+// @group {{ schema.group }}
+// @category {{ schema.category }}
+// @generated 自动生成,请勿手动修改
+type {{ schema.class_name }} struct {
+	{% for field in schema.fields %}
+	{% if field.is_enum %}
+	{{ field.name|capitalize }} {{ schema.class_name }}{{ field.name|capitalize }}Enum `json:"{{ field.name }}{% if field.requirement.value != 'REQUIRED' %},omitempty{% endif %}"` // {{ field.label }}: {{ field.description }}
+	{% else %}
+	{{ field.name|capitalize }} {% if field.requirement.value != 'REQUIRED' %}*{% endif %}{{ field.valid_type|map_type }} `json:"{{ field.name }}{% if field.requirement.value != 'REQUIRED' %},omitempty{% endif %}"` // {{ field.label }}: {{ field.description }}
+	{% endif %}
+	{% endfor %}
+}
+
+{% for field in schema.fields %}
+{% if field.is_enum %}
+// {{ schema.class_name }}{{ field.name|capitalize }}Enum represents {{ field.label }}
+type {{ schema.class_name }}{{ field.name|capitalize }}Enum string
+
+const (
+	{% for enum_key, enum_value in field.enum_values.items() %}
+	{{ schema.class_name }}{{ field.name|capitalize }}{{ enum_key.replace('-', '_').replace('.', '_').replace('/', '_').title() }} {{ schema.class_name }}{{ field.name|capitalize }}Enum = "{{ enum_key }}" // {{ enum_value.label }}: {{ enum_value.description }}
+	{% endfor %}
+)
+
+// IsValid checks if the enum value is valid
+func (e {{ schema.class_name }}{{ field.name|capitalize }}Enum) IsValid() bool {
+	switch e {
+	{% for enum_key, _ in field.enum_values.items() %}
+	case {{ schema.class_name }}{{ field.name|capitalize }}{{ enum_key.replace('-', '_').replace('.', '_').replace('/', '_').title() }}:
+		return true
+	{% endfor %}
+	default:
+		return false
+	}
+}
+
+{% endif %}
+{% endfor %}
+
+// New{{ schema.class_name }} creates a new {{ schema.class_name }} instance
+func New{{ schema.class_name }}() *{{ schema.class_name }} {
+	return &{{ schema.class_name }}{}
+}
+
+// ToJSON converts the struct to JSON string
+func (s *{{ schema.class_name }}) ToJSON() (string, error) {
+	bytes, err := json.Marshal(s)
+	if err != nil {
+		return "", err
+	}
+	return string(bytes), nil
+}
+
+// FromJSON creates a {{ schema.class_name }} from JSON string
+func (s *{{ schema.class_name }}) FromJSON(data string) error {
+	return json.Unmarshal([]byte(data), s)
+}
+
+// String returns a string representation
+func (s *{{ schema.class_name }}) String() string {
+	bytes, _ := json.MarshalIndent(s, "", "  ")
+	return string(bytes)
+}
+
+// Validate performs validation on the struct
+func (s *{{ schema.class_name }}) Validate() error {
+	{% for field in schema.fields %}
+	{% if field.requirement.value == 'REQUIRED' %}
+	{% if field.is_enum %}
+	if !s.{{ field.name|capitalize }}.IsValid() {
+		return fmt.Errorf("invalid value for {{ field.name }}")
+	}
+	{% else %}
+	{# REQUIRED 字段不是指针，直接检查空值 #}
+	{% if field.valid_type|map_type == 'string' %}
+	if s.{{ field.name|capitalize }} == "" {
+		return fmt.Errorf("{{ field.name }} is required")
+	}
+	{% elif field.valid_type|map_type in ['int', 'int64', 'float64', 'bool'] %}
+	{# 对于数值类型，REQUIRED 字段也是非指针，但通常不需要检查零值，除非业务需要 #}
+	{# 这里只检查 string 类型，其他类型暂不验证 #}
+	{% else %}
+	{# 其他类型，如果是 REQUIRED 且非指针，可能需要特殊处理 #}
+	if s.{{ field.name|capitalize }} == nil {
+		return fmt.Errorf("{{ field.name }} is required")
+	}
+	{% endif %}
+	{% endif %}
+	{% endif %}
+	{% endfor %}
+	return nil
+}
+
+// Builder pattern for {{ schema.class_name }}
+type {{ schema.class_name }}Builder struct {
+	instance *{{ schema.class_name }}
+}
+
+// New{{ schema.class_name }}Builder creates a new builder
+func New{{ schema.class_name }}Builder() *{{ schema.class_name }}Builder {
+	return &{{ schema.class_name }}Builder{
+		instance: &{{ schema.class_name }}{},
+	}
+}
+
+{% for field in schema.fields %}
+{% if field.is_enum %}
+// With{{ field.name|capitalize }} sets {{ field.name }}
+func (b *{{ schema.class_name }}Builder) With{{ field.name|capitalize }}(val {{ schema.class_name }}{{ field.name|capitalize }}Enum) *{{ schema.class_name }}Builder {
+	b.instance.{{ field.name|capitalize }} = val
+	return b
+}
+{% else %}
+// With{{ field.name|capitalize }} sets {{ field.name }}
+func (b *{{ schema.class_name }}Builder) With{{ field.name|capitalize }}(val {{ field.valid_type|map_type }}) *{{ schema.class_name }}Builder {
+	{% if field.requirement.value != 'REQUIRED' %}
+	b.instance.{{ field.name|capitalize }} = &val
+	{% else %}
+	b.instance.{{ field.name|capitalize }} = val
+	{% endif %}
+	return b
+}
+{% endif %}
+
+{% endfor %}
+
+// Build returns the built {{ schema.class_name }}
+func (b *{{ schema.class_name }}Builder) Build() *{{ schema.class_name }} {
+	return b.instance
+}

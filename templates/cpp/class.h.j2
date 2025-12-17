@@ -1,0 +1,145 @@
+#ifndef OSIM_{{ schema.group.lower().replace('_', '')|upper }}_{{ schema.category.lower().replace('_', '')|upper }}_{{ schema.class_name|upper }}_H
+#define OSIM_{{ schema.group.lower().replace('_', '')|upper }}_{{ schema.category.lower().replace('_', '')|upper }}_{{ schema.class_name|upper }}_H
+
+#include <string>
+#include <memory>
+#include <optional>
+#include <nlohmann/json.hpp>
+
+namespace osim {
+namespace {{ schema.group.lower().replace('_', '') }} {
+namespace {{ schema.category.lower().replace('_', '') }} {
+
+{% for field in schema.fields %}
+{% if field.is_enum %}
+/**
+ * @brief {{ field.label }}
+ */
+enum class {{ field.name|capitalize }}Enum {
+    {% for enum_key, enum_value in field.enum_values.items() %}
+    {{ enum_key.replace('-', '_').replace('.', '_').replace('/', '_').upper() }}, ///< {{ enum_value.label }}: {{ enum_value.description }}
+    {% endfor %}
+};
+
+// Enum to string conversion
+std::string to_string({{ field.name|capitalize }}Enum value);
+{{ field.name|capitalize }}Enum {{ field.name }}_from_string(const std::string& str);
+
+{% endif %}
+{% endfor %}
+
+/**
+ * @brief {{ schema.label }}
+ * 
+ * {{ schema.description }}
+ * 
+ * @group {{ schema.group }}
+ * @category {{ schema.category }}
+ * @generated 自动生成,请勿手动修改
+ */
+class {{ schema.class_name }} {
+public:
+    // Constructors
+    {{ schema.class_name }}() = default;
+    ~{{ schema.class_name }}() = default;
+    
+    // Copy and Move
+    {{ schema.class_name }}(const {{ schema.class_name }}&) = default;
+    {{ schema.class_name }}& operator=(const {{ schema.class_name }}&) = default;
+    {{ schema.class_name }}({{ schema.class_name }}&&) noexcept = default;
+    {{ schema.class_name }}& operator=({{ schema.class_name }}&&) noexcept = default;
+    
+    {% for field in schema.fields %}
+    {% if field.is_enum %}
+    // {{ field.label }}: {{ field.description }}
+    {% if field.requirement.value == 'REQUIRED' %}
+    {{ field.name|capitalize }}Enum get_{{ field.name }}() const { return {{ field.name }}_; }
+    void set_{{ field.name }}({{ field.name|capitalize }}Enum value) { {{ field.name }}_ = value; }
+    {% else %}
+    std::optional<{{ field.name|capitalize }}Enum> get_{{ field.name }}() const { return {{ field.name }}_; }
+    void set_{{ field.name }}(const std::optional<{{ field.name|capitalize }}Enum>& value) { {{ field.name }}_ = value; }
+    {% endif %}
+    {% else %}
+    // {{ field.label }}: {{ field.description }}
+    {% if field.requirement.value == 'REQUIRED' %}
+    const {{ field.valid_type|map_type }}& get_{{ field.name }}() const { return {{ field.name }}_; }
+    void set_{{ field.name }}(const {{ field.valid_type|map_type }}& value) { {{ field.name }}_ = value; }
+    {% else %}
+    const std::optional<{{ field.valid_type|map_type }}>& get_{{ field.name }}() const { return {{ field.name }}_; }
+    void set_{{ field.name }}(const std::optional<{{ field.valid_type|map_type }}>& value) { {{ field.name }}_ = value; }
+    {% endif %}
+    {% endif %}
+    
+    {% endfor %}
+    
+    // JSON Serialization
+    nlohmann::json to_json() const;
+    static {{ schema.class_name }} from_json(const nlohmann::json& j);
+    
+    // Validation
+    bool validate(std::string& error_message) const;
+    
+    // Builder Pattern
+    class Builder;
+    static Builder builder();
+    
+private:
+    {% for field in schema.fields %}
+    {% if field.is_enum %}
+    {% if field.requirement.value == 'REQUIRED' %}
+    {{ field.name|capitalize }}Enum {{ field.name }}_;
+    {% else %}
+    std::optional<{{ field.name|capitalize }}Enum> {{ field.name }}_;
+    {% endif %}
+    {% else %}
+    {% if field.requirement.value == 'REQUIRED' %}
+    {{ field.valid_type|map_type }} {{ field.name }}_;
+    {% else %}
+    std::optional<{{ field.valid_type|map_type }}> {{ field.name }}_;
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+};
+
+/**
+ * @brief Builder for {{ schema.class_name }}
+ */
+class {{ schema.class_name }}::Builder {
+public:
+    Builder() : instance_(std::make_shared<{{ schema.class_name }}>()) {}
+    
+    {% for field in schema.fields %}
+    {% if field.is_enum %}
+    Builder& {{ field.name }}({{ field.name|capitalize }}Enum value) {
+        {% if field.requirement.value == 'REQUIRED' %}
+        instance_->set_{{ field.name }}(value);
+        {% else %}
+        instance_->set_{{ field.name }}(std::make_optional(value));
+        {% endif %}
+        return *this;
+    }
+    {% else %}
+    Builder& {{ field.name }}(const {{ field.valid_type|map_type }}& value) {
+        {% if field.requirement.value == 'REQUIRED' %}
+        instance_->set_{{ field.name }}(value);
+        {% else %}
+        instance_->set_{{ field.name }}(std::make_optional(value));
+        {% endif %}
+        return *this;
+    }
+    {% endif %}
+    {% endfor %}
+    
+    std::shared_ptr<{{ schema.class_name }}> build() {
+        return instance_;
+    }
+    
+private:
+    std::shared_ptr<{{ schema.class_name }}> instance_;
+};
+
+} // namespace {{ schema.category }}
+} // namespace {{ schema.group }}
+} // namespace osim
+
+#endif // OSIM_{{ schema.group|upper }}_{{ schema.category|upper }}_{{ schema.class_name|upper }}_H

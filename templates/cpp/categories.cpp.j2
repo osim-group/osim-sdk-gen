@@ -1,0 +1,31 @@
+#include "categories.h"
+
+namespace osim {
+namespace metadata {
+namespace {{ group_name.lower().replace('_', '') }} {
+
+{{ group_class_name }}CategoriesMetadata::{{ group_class_name }}CategoriesMetadata() {
+    categories_ = {
+        {% for category in categories %}
+        {"{{ category.name }}", CategoryInfo("{{ category.name }}", "{{ category.label|replace('"', '\\"') }}", "{{ category.description|replace('"', '\\"') }}", "{{ category.group }}")}{% if not loop.last %},{% endif %}
+        {% endfor %}
+    };
+}
+
+std::map<std::string, CategoryInfo> {{ group_class_name }}CategoriesMetadata::getAllCategories() const {
+    return categories_;
+}
+
+bool {{ group_class_name }}CategoriesMetadata::getCategory(const std::string& name, CategoryInfo& info) const {
+    auto it = categories_.find(name);
+    if (it != categories_.end()) {
+        info = it->second;
+        return true;
+    }
+    return false;
+}
+
+} // namespace {{ group_name.lower().replace('_', '') }}
+} // namespace metadata
+} // namespace osim
+

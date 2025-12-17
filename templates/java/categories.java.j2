@@ -1,0 +1,105 @@
+package {{ package }};
+
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+/**
+ * {{ group_label }} Categories Metadata
+ * 
+ * 包含 {{ group_name }} 组下所有分类（Category）的元数据定义
+ * 
+ * @group {{ group_name }}
+ * @generated 自动生成,请勿手动修改
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class {{ group_class_name }}CategoriesMetadata implements Serializable {
+    
+    private static final long serialVersionUID = 1L;
+    
+    private static final Map<String, CategoryInfo> CATEGORIES = new HashMap<>();
+    
+    static {
+        {% for category in categories %}
+        CATEGORIES.put("{{ category.name }}", new CategoryInfo("{{ category.name }}", "{{ category.label|replace('"', '\\"') }}", "{{ category.description|replace('"', '\\"') }}", "{{ category.group }}"));
+        {% endfor %}
+    }
+    
+    /**
+     * 获取所有分类信息
+     */
+    public static Map<String, CategoryInfo> getAllCategories() {
+        return new HashMap<>(CATEGORIES);
+    }
+    
+    /**
+     * 根据名称获取分类信息
+     */
+    public static CategoryInfo getCategory(String name) {
+        return CATEGORIES.get(name);
+    }
+    
+    /**
+     * 分类信息
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class CategoryInfo implements Serializable {
+        private static final long serialVersionUID = 1L;
+        
+        @JsonProperty("name")
+        private String name;
+        
+        @JsonProperty("label")
+        private String label;
+        
+        @JsonProperty("description")
+        private String description;
+        
+        @JsonProperty("group")
+        private String group;
+        
+        public CategoryInfo() {}
+        
+        public CategoryInfo(String name, String label, String description, String group) {
+            this.name = name;
+            this.label = label;
+            this.description = description;
+            this.group = group;
+        }
+        
+        public String getName() {
+            return name;
+        }
+        
+        public void setName(String name) {
+            this.name = name;
+        }
+        
+        public String getLabel() {
+            return label;
+        }
+        
+        public void setLabel(String label) {
+            this.label = label;
+        }
+        
+        public String getDescription() {
+            return description;
+        }
+        
+        public void setDescription(String description) {
+            this.description = description;
+        }
+        
+        public String getGroup() {
+            return group;
+        }
+        
+        public void setGroup(String group) {
+            this.group = group;
+        }
+    }
+}
+

@@ -1,0 +1,100 @@
+#include "{{ schema.class_name }}.h"
+#include <sstream>
+
+namespace osim {
+namespace {{ schema.group.lower().replace('_', '') }} {
+namespace {{ schema.category.lower().replace('_', '') }} {
+
+{% for field in schema.fields %}
+{% if field.is_enum %}
+// Enum to string conversion for {{ field.name|capitalize }}Enum
+std::string to_string({{ field.name|capitalize }}Enum value) {
+    switch (value) {
+        {% for enum_key, enum_value in field.enum_values.items() %}
+        case {{ field.name|capitalize }}Enum::{{ enum_key.replace('-', '_').replace('.', '_').replace('/', '_').upper() }}:
+            return "{{ enum_key }}";
+        {% endfor %}
+        default:
+            return "unknown";
+    }
+}
+
+{{ field.name|capitalize }}Enum {{ field.name }}_from_string(const std::string& str) {
+    {% for enum_key, enum_value in field.enum_values.items() %}
+    if (str == "{{ enum_key }}") {
+        return {{ field.name|capitalize }}Enum::{{ enum_key.replace('-', '_').replace('.', '_').replace('/', '_').upper() }};
+    }
+    {% endfor %}
+    throw std::invalid_argument("Unknown enum value: " + str);
+}
+
+{% endif %}
+{% endfor %}
+
+// JSON Serialization
+nlohmann::json {{ schema.class_name }}::to_json() const {
+    nlohmann::json j;
+    {% for field in schema.fields %}
+    {% if field.is_enum %}
+    if ({% if field.requirement.value != 'REQUIRED' %}{{ field.name }}_.has_value() && {% endif %}{{ field.name }}_) {
+        j["{{ field.name }}"] = to_string({% if field.requirement.value != 'REQUIRED' %}{{ field.name }}_.value(){% else %}{{ field.name }}_{% endif %});
+    }
+    {% else %}
+    if ({% if field.requirement.value != 'REQUIRED' %}{{ field.name }}_.has_value() && {% endif %}{{ field.name }}_) {
+        j["{{ field.name }}"] = {% if field.requirement.value != 'REQUIRED' %}{{ field.name }}_.value(){% else %}{{ field.name }}_{% endif %};
+    }
+    {% endif %}
+    {% endfor %}
+    return j;
+}
+
+{{ schema.class_name }} {{ schema.class_name }}::from_json(const nlohmann::json& j) {
+    {{ schema.class_name }} obj;
+    {% for field in schema.fields %}
+    {% if field.is_enum %}
+    if (j.contains("{{ field.name }}") && !j["{{ field.name }}"].is_null()) {
+        {% if field.requirement.value == 'REQUIRED' %}
+        obj.{{ field.name }}_ = {{ field.name }}_from_string(j["{{ field.name }}"].get<std::string>());
+        {% else %}
+        obj.{{ field.name }}_ = std::make_optional({{ field.name }}_from_string(j["{{ field.name }}"].get<std::string>()));
+        {% endif %}
+    }
+    {% else %}
+    if (j.contains("{{ field.name }}") && !j["{{ field.name }}"].is_null()) {
+        {% if field.requirement.value == 'REQUIRED' %}
+        obj.{{ field.name }}_ = j["{{ field.name }}"].get<{{ field.valid_type|map_type }}>();
+        {% else %}
+        obj.{{ field.name }}_ = std::make_optional(j["{{ field.name }}"].get<{{ field.valid_type|map_type }}>());
+        {% endif %}
+    }
+    {% endif %}
+    {% endfor %}
+    return obj;
+}
+
+// Validation
+bool {{ schema.class_name }}::validate(std::string& error_message) const {
+    {% for field in schema.fields %}
+    {% if field.requirement.value == 'REQUIRED' %}
+    {% if field.is_enum %}
+    // {{ field.name }} is required
+    {% else %}
+    if ({{ field.name }}_.empty()) {
+        error_message = "{{ field.name }} is required";
+        return false;
+    }
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+    return true;
+}
+
+// Builder static method
+{{ schema.class_name }}::Builder {{ schema.class_name }}::builder() {
+    return Builder();
+}
+
+} // namespace {{ schema.category }}
+} // namespace {{ schema.group }}
+} // namespace osim
+

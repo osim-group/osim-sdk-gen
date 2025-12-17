@@ -1,0 +1,29 @@
+#include "groups.h"
+
+namespace osim {
+namespace metadata {
+
+GroupsMetadata::GroupsMetadata() {
+    groups_ = {
+        {% for group in groups %}
+        {"{{ group.name }}", GroupInfo("{{ group.name }}", "{{ group.label|replace('"', '\\"') }}", "{{ group.description|replace('"', '\\"') }}")}{% if not loop.last %},{% endif %}
+        {% endfor %}
+    };
+}
+
+std::map<std::string, GroupInfo> GroupsMetadata::getAllGroups() const {
+    return groups_;
+}
+
+bool GroupsMetadata::getGroup(const std::string& name, GroupInfo& info) const {
+    auto it = groups_.find(name);
+    if (it != groups_.end()) {
+        info = it->second;
+        return true;
+    }
+    return false;
+}
+
+} // namespace metadata
+} // namespace osim
+

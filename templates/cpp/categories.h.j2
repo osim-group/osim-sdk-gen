@@ -1,0 +1,55 @@
+#ifndef OSIM_{{ group_name|upper }}_CATEGORIES_METADATA_H
+#define OSIM_{{ group_name|upper }}_CATEGORIES_METADATA_H
+
+#include <string>
+#include <map>
+#include <memory>
+
+namespace osim {
+namespace metadata {
+namespace {{ group_name.lower().replace('_', '') }} {
+
+/**
+ * @brief Category information structure
+ */
+struct CategoryInfo {
+    std::string name;
+    std::string label;
+    std::string description;
+    std::string group;
+    
+    CategoryInfo() = default;
+    CategoryInfo(const std::string& n, const std::string& l, const std::string& d, const std::string& g)
+        : name(n), label(l), description(d), group(g) {}
+};
+
+/**
+ * @brief {{ group_label }} Categories Metadata
+ * 
+ * Contains metadata for all categories in {{ group_name }} group
+ */
+class {{ group_class_name }}CategoriesMetadata {
+public:
+    {{ group_class_name }}CategoriesMetadata();
+    ~{{ group_class_name }}CategoriesMetadata() = default;
+    
+    /**
+     * @brief Get all category information
+     */
+    std::map<std::string, CategoryInfo> getAllCategories() const;
+    
+    /**
+     * @brief Get category information by name
+     */
+    bool getCategory(const std::string& name, CategoryInfo& info) const;
+    
+private:
+    std::map<std::string, CategoryInfo> categories_;
+};
+
+} // namespace {{ group_name.lower().replace('_', '') }}
+} // namespace metadata
+} // namespace osim
+
+#endif // OSIM_{{ group_name|upper }}_CATEGORIES_METADATA_H
+

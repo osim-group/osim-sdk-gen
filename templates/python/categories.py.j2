@@ -1,0 +1,46 @@
+"""
+{{ group_label }} Categories Metadata
+
+包含 {{ group_name }} 组下所有分类（Category）的元数据定义
+
+@group {{ group_name }}
+@generated 自动生成,请勿手动修改
+"""
+
+from dataclasses import dataclass
+from typing import Dict
+
+
+@dataclass
+class CategoryInfo:
+    """分类信息"""
+    name: str  #: 分类名称
+    label: str  #: 分类标签
+    description: str  #: 分类描述
+    group: str  #: 所属组
+
+
+class {{ group_class_name }}CategoriesMetadata:
+    """{{ group_label }} Categories Metadata"""
+    
+    CATEGORIES: Dict[str, CategoryInfo] = {
+        {% for category in categories %}
+        "{{ category.name }}": CategoryInfo(
+            name="{{ category.name }}",
+            label="{{ category.label|replace('"', '\\"') }}",
+            description="{{ category.description|replace('"', '\\"') }}",
+            group="{{ category.group }}"
+        ){% if not loop.last %},{% endif %}
+        {% endfor %}
+    }
+    
+    @classmethod
+    def get_all_categories(cls) -> Dict[str, CategoryInfo]:
+        """获取所有分类信息"""
+        return cls.CATEGORIES.copy()
+    
+    @classmethod
+    def get_category(cls, name: str) -> CategoryInfo:
+        """根据名称获取分类信息"""
+        return cls.CATEGORIES.get(name)
+

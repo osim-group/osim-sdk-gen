@@ -1,0 +1,22 @@
+# SDK Generator 依赖包
+
+# 模板引擎
+Jinja2>=3.1.2
+
+# YAML 配置文件支持
+PyYAML>=6.0
+
+# 类型注解支持
+typing-extensions>=4.7.0
+
+# 可选:代码格式化工具
+black>=23.7.0
+isort>=5.12.0
+
+# 可选:代码质量检查
+pylint>=2.17.0
+mypy>=1.4.0
+
+# 可选:测试工具
+pytest>=7.4.0
+pytest-cov>=4.1.0

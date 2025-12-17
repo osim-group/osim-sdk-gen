@@ -1,0 +1,166 @@
+# SDK Generator 配置文件
+
+# Schema 配置
+schema:
+  # Schema 仓库（GitHub 仓库，格式：owner/repo）
+  repo: "osim-group/osim-schema"
+  # 分支名称
+  branch: "main"
+  # Schema 在仓库中的路径
+  path: "schemas"
+
+# 全局配置
+global:
+  # Schema 根目录（本地缓存目录）
+  schema_root: "./schemas"
+  
+  # 输出根目录
+  output_root: "./output"
+  
+  # 模板根目录
+  template_root: "./templates"
+  
+  # 是否覆盖已存在的文件
+  overwrite: true
+  
+  # 生成日志级别
+  log_level: "INFO"
+
+# 语言特定配置
+languages:
+  java:
+    enabled: true
+    # Java 包名前缀
+    package_prefix: "com.osim.sdk"
+    # SDK 名称（用于 Maven artifactId，统一为 osim-sdk-java）
+    sdk_name: "osim-sdk-java"
+    # 输出目录
+    output_dir: "java/src/main/java"
+    # Java 版本
+    java_version: "17"
+    # 依赖库
+    dependencies:
+      - "com.fasterxml.jackson.core:jackson-databind:2.15.0"
+      - "org.projectlombok:lombok:1.18.28"
+    # 代码格式化
+    formatter:
+      enabled: true
+      style: "google"  # google, sun, eclipse
+    
+  python:
+    enabled: true
+    # 包名前缀（用于代码中的包名）
+    package_prefix: "osim_sdk"
+    # SDK 包名（用于 PyPI 分发，统一为 osim-sdk-python）
+    sdk_name: "osim-sdk-python"
+    # 输出目录
+    output_dir: "python/osim_sdk"
+    # Python 版本
+    python_version: "3.8"
+    # 类型注解风格
+    type_hints: true
+    # 数据类库
+    dataclass_lib: "dataclasses"  # dataclasses, pydantic, attrs
+    # 代码格式化
+    formatter:
+      enabled: true
+      tool: "black"  # black, autopep8
+    
+  go:
+    enabled: true
+    # 模块名（Go 模块路径，统一为 github.com/osim/sdk-go）
+    module_name: "github.com/osim/sdk-go"
+    # SDK 名称（用于标识，统一为 osim-sdk-go）
+    sdk_name: "osim-sdk-go"
+    # 输出目录
+    output_dir: "go/osim"
+    # Go 版本
+    go_version: "1.20"
+    # 代码格式化
+    formatter:
+      enabled: true
+
+# 生成选项
+generation:
+  # 是否生成 Builder 模式
+  builder_pattern: true
+  
+  # 是否生成 JSON 序列化方法
+  json_serialization: true
+  
+  # 是否生成字段验证方法
+  field_validation: true
+  
+  # 是否生成文档注释
+  documentation: true
+  
+  # 是否生成单元测试框架
+  unit_tests: false
+  
+  # 枚举处理
+  enum:
+    # 枚举类型生成方式
+    style: "class"  # class, constant
+    # 是否生成枚举值验证方法
+    validation: true
+
+# 类型映射自定义
+type_mappings:
+  # 可以覆盖默认的类型映射
+  custom:
+    datetime_string_t:
+      java: "java.time.LocalDateTime"
+      python: "datetime.datetime"
+      go: "time.Time"
+    
+    ip_t:
+      java: "java.net.InetAddress"
+      python: "ipaddress.IPv4Address"
+      go: "net.IP"
+
+# 过滤规则
+filters:
+  # 包含的 groups
+  include_groups:
+    - "alert"
+    - "log"
+    - "asset"
+  
+  # 排除的 groups
+  exclude_groups: []
+  
+  # 包含的 categories
+  include_categories: []
+  
+  # 排除的 categories
+  exclude_categories: []
+
+# 输出文件命名规则
+naming_conventions:
+  java:
+    # PascalCase
+    class_name_style: "pascal_case"
+    file_name_style: "pascal_case"
+  
+  python:
+    # snake_case
+    class_name_style: "pascal_case"
+    file_name_style: "snake_case"
+  
+  go:
+    # PascalCase
+    struct_name_style: "pascal_case"
+    file_name_style: "snake_case"
+
+# 钩子脚本
+hooks:
+  # 生成前执行
+  pre_generate: []
+  
+  # 生成后执行
+  post_generate:
+    - "scripts/format_code.sh"
+    - "scripts/run_tests.sh"
+  
+  # 每个文件生成后执行
+  post_file_generate: []

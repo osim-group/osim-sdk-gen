@@ -1,0 +1,79 @@
+"""
+{{ schema.label }}
+
+{{ schema.description }}
+
+@group {{ schema.group }}
+@category {{ schema.category }}
+@generated 自动生成,请勿手动修改
+"""
+
+from dataclasses import dataclass, field
+from typing import Optional
+from enum import Enum
+from datetime import datetime
+
+
+{% for field in schema.fields %}
+{% if field.is_enum %}
+class {{ field.name|capitalize }}Enum(Enum):
+    """{{ field.label }}"""
+    {% for enum_key, enum_value in field.enum_values.items() %}
+    {{ enum_key.replace('-', '_').replace('.', '_').replace('/', '_').upper() }} = "{{ enum_key }}"  # {{ enum_value.label }}: {{ enum_value.description }}
+    {% endfor %}
+
+{% endif %}
+{% endfor %}
+
+
+@dataclass
+class {{ schema.class_name }}:
+    """{{ schema.label }}
+    
+    {{ schema.description }}
+    """
+    {% for field in schema.fields %}
+    {% if field.requirement.value == 'REQUIRED' %}
+    {{ field.name }}: {% if field.is_enum %}{{ field.name|capitalize }}Enum{% else %}{{ field.valid_type|map_type }}{% endif %}  #: {{ field.label }} - {{ field.description }}
+    {% endif %}
+    {% endfor %}
+    {% for field in schema.fields %}
+    {% if field.requirement.value != 'REQUIRED' %}
+    {{ field.name }}: Optional[{% if field.is_enum %}{{ field.name|capitalize }}Enum{% else %}{{ field.valid_type|map_type }}{% endif %}] = None  #: {{ field.label }} - {{ field.description }}
+    {% endif %}
+    {% endfor %}
+    
+    def to_dict(self) -> dict:
+        """转换为字典"""
+        result = {}
+        {% for field in schema.fields %}
+        {% if field.is_enum %}
+        if self.{{ field.name }} is not None:
+            result['{{ field.name }}'] = self.{{ field.name }}.value
+        {% else %}
+        if self.{{ field.name }} is not None:
+            result['{{ field.name }}'] = self.{{ field.name }}
+        {% endif %}
+        {% endfor %}
+        return result
+    
+    @classmethod
+    def from_dict(cls, data: dict) -> '{{ schema.class_name }}':
+        """从字典创建对象"""
+        kwargs = {}
+        {% for field in schema.fields %}
+        {% if field.is_enum %}
+        if '{{ field.name }}' in data:
+            kwargs['{{ field.name }}'] = {{ field.name|capitalize }}Enum(data['{{ field.name }}'])
+        {% else %}
+        if '{{ field.name }}' in data:
+            kwargs['{{ field.name }}'] = data['{{ field.name }}']
+        {% endif %}
+        {% endfor %}
+        return cls(**kwargs)
+    
+    def __str__(self) -> str:
+        """字符串表示"""
+        return f"{{ schema.class_name }}(" + ", ".join(
+            f"{k}={v}" for k, v in self.to_dict().items()
+        ) + ")"

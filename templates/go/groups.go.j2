@@ -1,0 +1,54 @@
+// Package {{ package }} provides metadata for OSIM groups
+package {{ package }}
+
+// GroupInfo represents information about a group
+type GroupInfo struct {
+	Name        string `json:"name"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
+}
+
+// CategoryInfo represents information about a category
+// This is a shared type used by all category metadata files
+type CategoryInfo struct {
+	Name        string `json:"name"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
+	Group       string `json:"group"`
+}
+
+// GroupsMetadata contains metadata for all OSIM groups
+type GroupsMetadata struct {
+	Groups map[string]GroupInfo `json:"groups"`
+}
+
+// NewGroupsMetadata creates a new GroupsMetadata instance
+func NewGroupsMetadata() *GroupsMetadata {
+	return &GroupsMetadata{
+		Groups: map[string]GroupInfo{
+			{% for group in groups %}
+			"{{ group.name }}": {
+				Name:        "{{ group.name }}",
+				Label:       "{{ group.label|replace('"', '\\"') }}",
+				Description: "{{ group.description|replace('"', '\\"') }}",
+			}{% if not loop.last %},{% endif %}
+			{% endfor %}
+		},
+	}
+}
+
+// GetAllGroups returns all group information
+func (m *GroupsMetadata) GetAllGroups() map[string]GroupInfo {
+	result := make(map[string]GroupInfo)
+	for k, v := range m.Groups {
+		result[k] = v
+	}
+	return result
+}
+
+// GetGroup returns group information by name
+func (m *GroupsMetadata) GetGroup(name string) (GroupInfo, bool) {
+	info, ok := m.Groups[name]
+	return info, ok
+}
+

@@ -1,0 +1,92 @@
+package {{ package }};
+
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+/**
+ * OSIM Groups Metadata
+ * 
+ * 包含所有组（Group）的元数据定义
+ * 
+ * @generated 自动生成,请勿手动修改
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class GroupsMetadata implements Serializable {
+    
+    private static final long serialVersionUID = 1L;
+    
+    private static final Map<String, GroupInfo> GROUPS = new HashMap<>();
+    
+    static {
+        {% for group in groups %}
+        GROUPS.put("{{ group.name }}", new GroupInfo("{{ group.name }}", "{{ group.label|replace('"', '\\"') }}", "{{ group.description|replace('"', '\\"') }}"));
+        {% endfor %}
+    }
+    
+    /**
+     * 获取所有组信息
+     */
+    public static Map<String, GroupInfo> getAllGroups() {
+        return new HashMap<>(GROUPS);
+    }
+    
+    /**
+     * 根据名称获取组信息
+     */
+    public static GroupInfo getGroup(String name) {
+        return GROUPS.get(name);
+    }
+    
+    /**
+     * 组信息
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class GroupInfo implements Serializable {
+        private static final long serialVersionUID = 1L;
+        
+        @JsonProperty("name")
+        private String name;
+        
+        @JsonProperty("label")
+        private String label;
+        
+        @JsonProperty("description")
+        private String description;
+        
+        public GroupInfo() {}
+        
+        public GroupInfo(String name, String label, String description) {
+            this.name = name;
+            this.label = label;
+            this.description = description;
+        }
+        
+        public String getName() {
+            return name;
+        }
+        
+        public void setName(String name) {
+            this.name = name;
+        }
+        
+        public String getLabel() {
+            return label;
+        }
+        
+        public void setLabel(String label) {
+            this.label = label;
+        }
+        
+        public String getDescription() {
+            return description;
+        }
+        
+        public void setDescription(String description) {
+            this.description = description;
+        }
+    }
+}
+
