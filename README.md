@@ -1,6 +1,6 @@
 # OSIM Schema SDK Generator
 
-一个强大的多语言 SDK 自动生成工具,可以从 JSON Schema 定义自动生成 Java、Python、Go 的数据模型代码。
+一个强大的多语言 SDK 自动生成工具,可以从 OSIM Schemas 定义自动生成 Java、Python、Go 的数据模型代码。
 
 **项目地址**: [https://github.com/osim-group/osim-sdk-gen](https://github.com/osim-group/osim-sdk-gen)
 
